@@ -8,10 +8,10 @@
     "elevation": 610,
     "timezone": "Europe/Madrid"
   },
-  "generated_at": "2026-12-17T17:56:54.822384+00:00",
+  "generated_at": "2026-12-17T22:13:37.530472+00:00",
   "models": {
     "ecmwf": {
-      "status": "ok",
+      "status": "stale",
       "model": "ecmwf_ifs025",
       "retrieved_at": "2026-12-17T17:56:54.021275+00:00",
       "latitude": 40.25,
@@ -2836,10 +2836,12 @@
           "2026-12-22T17:52",
           "2026-12-23T17:53"
         ]
-      }
+      },
+      "error": "429 Client Error: Too Many Requests for url: https://api.open-meteo.com/v1/forecast?latitude=40.1908&longitude=-3.6789&elevation=610&timezone=Europe%2FMadrid&forecast_days=7&past_days=1&hourly=temperature_2m%2Capparent_temperature%2Cprecipitation_probability%2Cprecipitation%2Crain%2Csnowfall%2Cweather_code%2Cwind_speed_10m%2Cwind_gusts_10m%2Cwind_direction_10m%2Crelative_humidity_2m%2Ccloud_cover%2Cfreezing_level_height&daily=weather_code%2Ctemperature_2m_max%2Ctemperature_2m_min%2Cprecipitation_sum%2Cprecipitation_probability_max%2Cwind_speed_10m_max%2Cwind_gusts_10m_max%2Csunrise%2Csunset&models=ecmwf_ifs025&wind_speed_unit=kmh&precipitation_unit=mm&temperature_unit=celsius",
+      "last_successful_at": "2026-12-17T17:56:54.021275+00:00"
     },
     "gfs": {
-      "status": "ok",
+      "status": "stale",
       "model": "gfs_seamless",
       "retrieved_at": "2026-12-17T17:56:54.093586+00:00",
       "latitude": 40.2408,
@@ -5664,10 +5666,12 @@
           "2026-12-22T17:52",
           "2026-12-23T17:52"
         ]
-      }
+      },
+      "error": "429 Client Error: Too Many Requests for url: https://api.open-meteo.com/v1/forecast?latitude=40.1908&longitude=-3.6789&elevation=610&timezone=Europe%2FMadrid&forecast_days=7&past_days=1&hourly=temperature_2m%2Capparent_temperature%2Cprecipitation_probability%2Cprecipitation%2Crain%2Csnowfall%2Cweather_code%2Cwind_speed_10m%2Cwind_gusts_10m%2Cwind_direction_10m%2Crelative_humidity_2m%2Ccloud_cover%2Cfreezing_level_height&daily=weather_code%2Ctemperature_2m_max%2Ctemperature_2m_min%2Cprecipitation_sum%2Cprecipitation_probability_max%2Cwind_speed_10m_max%2Cwind_gusts_10m_max%2Csunrise%2Csunset&models=gfs_seamless&wind_speed_unit=kmh&precipitation_unit=mm&temperature_unit=celsius",
+      "last_successful_at": "2026-12-17T17:56:54.093586+00:00"
     },
     "arome": {
-      "status": "ok",
+      "status": "stale",
       "model": "meteofrance_arome_france_hd",
       "retrieved_at": "2026-12-17T17:56:54.821158+00:00",
       "latitude": 40.19,
@@ -8492,7 +8496,9 @@
           "2026-12-22T17:52",
           "2026-12-23T17:53"
         ]
-      }
+      },
+      "error": "429 Client Error: Too Many Requests for url: https://api.open-meteo.com/v1/forecast?latitude=40.1908&longitude=-3.6789&elevation=610&timezone=Europe%2FMadrid&forecast_days=7&past_days=1&hourly=temperature_2m%2Capparent_temperature%2Cprecipitation_probability%2Cprecipitation%2Crain%2Csnowfall%2Cweather_code%2Cwind_speed_10m%2Cwind_gusts_10m%2Cwind_direction_10m%2Crelative_humidity_2m%2Ccloud_cover%2Cfreezing_level_height&daily=weather_code%2Ctemperature_2m_max%2Ctemperature_2m_min%2Cprecipitation_sum%2Cprecipitation_probability_max%2Cwind_speed_10m_max%2Cwind_gusts_10m_max%2Csunrise%2Csunset&models=meteofrance_arome_france_hd&wind_speed_unit=kmh&precipitation_unit=mm&temperature_unit=celsius",
+      "last_successful_at": "2026-12-17T17:56:54.821158+00:00"
     }
   },
   "summary": {
@@ -8503,8 +8509,12 @@
       "gfs",
       "arome"
     ],
-    "models_fresh": 3,
-    "models_stale": 0,
-    "stale_models": []
+    "models_fresh": 0,
+    "models_stale": 3,
+    "stale_models": [
+      "ecmwf",
+      "gfs",
+      "arome"
+    ]
   }
 }
