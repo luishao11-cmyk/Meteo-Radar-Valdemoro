@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "meteo-radar-valdemoro-v1";
+const CACHE_NAME = "meteo-radar-valdemoro-v2";
 
 const APP_SHELL = [
   "./",
