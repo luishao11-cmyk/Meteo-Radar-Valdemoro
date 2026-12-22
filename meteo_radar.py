@@ -306,7 +306,7 @@ def generate_radar_data() -> dict:
     ]
 
     return {
-        "project": "Meteo Radar Sanse",
+        "project": "Meteo Radar Valdemoro",
         "version": "1.1",
         "location": LOCATION,
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -365,7 +365,7 @@ def main() -> None:
         f"Modelos actualizados: {data['summary']['models_fresh']} · "
         f"datos anteriores conservados: {data['summary']['models_stale']}"
     )
-    print("Meteo Radar Sanse: proceso terminado.")
+    print("Meteo Radar Valdemoro: proceso terminado.")
 
 
 if __name__ == "__main__":
