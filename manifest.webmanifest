@@ -1,9 +1,8 @@
-
 {
   "id": "./",
   "name": "Meteo Radar Valdemoro",
-  "short_name": "Meteo Valdemoro",
-  "description": "Previsión meteorológica multimodelo para Valdemoro.",
+  "short_name": "Meteo Radar",
+  "description": "Previsión meteorológica multimodelo para San Sebastián de los Reyes.",
   "lang": "es-ES",
   "start_url": "./?source=pwa",
   "scope": "./",

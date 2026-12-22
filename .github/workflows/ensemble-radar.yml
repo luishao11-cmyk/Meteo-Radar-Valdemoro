@@ -1,0 +1,48 @@
+name: Meteo Radar Valdemoro - Actualización Ensembles
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "43 */3 * * *"
+  push:
+    branches:
+      - "**"
+    paths:
+      - "meteo_ensemble_radar.py"
+      - ".github/workflows/ensemble-radar.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: meteo-radar-valdemoro-ensembles
+  cancel-in-progress: false
+
+jobs:
+  actualizar-ensembles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencia
+        run: |
+          python -m pip install --upgrade pip
+          pip install "requests>=2.31.0,<3.0.0"
+      - name: Consultar ensembles para Valdemoro
+        run: python meteo_ensemble_radar.py
+      - name: Guardar ensembles actualizados
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- data/ensemble.json
+          if git diff --cached --quiet; then
+            echo "No hay cambios en data/ensemble.json."
+          else
+            git commit -m "Actualizar ensembles meteorológicos de Valdemoro"
+            git push
+          fi

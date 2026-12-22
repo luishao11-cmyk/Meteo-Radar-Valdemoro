@@ -1,10 +1,17 @@
-
 name: Meteo Radar Valdemoro
 
 on:
   workflow_dispatch:
   schedule:
     - cron: "23 */3 * * *"
+  push:
+    branches:
+      - "**"
+    paths:
+      - "meteo_radar.py"
+      - "tests/test_radar_arpege.py"
+      - "scripts/test_radar_snow.js"
+      - ".github/workflows/radar.yml"
 
 permissions:
   contents: write
@@ -16,30 +23,33 @@ concurrency:
 jobs:
   update-radar:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-
+    timeout-minutes: 20
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
-
       - name: Preparar Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
-
       - name: Instalar dependencias
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-
-      - name: Generar datos meteorológicos
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validar separación AROME HD / ARPEGE Europe
+        run: |
+          python -m unittest discover -s tests -p "test_radar_arpege.py" -v
+          node scripts/test_radar_snow.js
+      - name: Generar datos meteorológicos de Valdemoro
         run: python meteo_radar.py
-
       - name: Guardar datos actualizados
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/radar.json
-          git diff --cached --quiet || git commit -m "Actualizar datos meteorológicos"
+          git diff --cached --quiet || git commit -m "Actualizar radar Valdemoro con nieve ARPEGE"
           git push
