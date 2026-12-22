@@ -1,5 +1,5 @@
 {
-  "project": "Meteo Radar Sanse",
+  "project": "Meteo Radar Valdemoro",
   "version": "1.1",
   "location": {
     "name": "Valdemoro",
@@ -8,12 +8,12 @@
     "elevation": 610,
     "timezone": "Europe/Madrid"
   },
-  "generated_at": "2026-12-22T12:00:52.563687+00:00",
+  "generated_at": "2026-12-22T12:02:08.197398+00:00",
   "models": {
     "ecmwf": {
       "status": "ok",
       "model": "ecmwf_ifs025",
-      "retrieved_at": "2026-12-22T12:00:52.167177+00:00",
+      "retrieved_at": "2026-12-22T12:02:08.104410+00:00",
       "latitude": 40.25,
       "longitude": -3.75,
       "elevation": 610.0,
@@ -2841,7 +2841,7 @@
     "gfs": {
       "status": "ok",
       "model": "gfs_seamless",
-      "retrieved_at": "2026-12-22T12:00:52.278164+00:00",
+      "retrieved_at": "2026-12-22T12:02:08.137452+00:00",
       "latitude": 40.2408,
       "longitude": -3.6328125,
       "elevation": 610.0,
@@ -5669,7 +5669,7 @@
     "arome": {
       "status": "ok",
       "model": "meteofrance_arome_france_hd",
-      "retrieved_at": "2026-12-22T12:00:52.436013+00:00",
+      "retrieved_at": "2026-12-22T12:02:08.167477+00:00",
       "latitude": 40.19,
       "longitude": -3.6800003,
       "elevation": 610.0,
@@ -8306,7 +8306,7 @@
       "status": "ok",
       "model": "meteofrance_arpege_europe",
       "role": "snow_only_for_arome",
-      "retrieved_at": "2026-12-22T12:00:52.562821+00:00",
+      "retrieved_at": "2026-12-22T12:02:08.196830+00:00",
       "latitude": 40.2,
       "longitude": -3.6999989,
       "elevation": 610.0,
