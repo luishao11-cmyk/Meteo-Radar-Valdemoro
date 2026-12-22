@@ -4,14 +4,6 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "41 */3 * * *"
-  push:
-    branches:
-      - "**"
-    paths:
-      - "meteo_mapas_cam.py"
-      - "scripts/obtener_avisos_aemet_cam.py"
-      - ".github/workflows/mapas-meteo-cam.yml"
-
 permissions:
   contents: write
 
