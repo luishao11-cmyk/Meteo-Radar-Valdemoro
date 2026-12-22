@@ -4,13 +4,6 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "43 */3 * * *"
-  push:
-    branches:
-      - "**"
-    paths:
-      - "meteo_ensemble_radar.py"
-      - ".github/workflows/ensemble-radar.yml"
-
 permissions:
   contents: write
 
