@@ -49,3 +49,4 @@ jobs:
           path: artifacts/preview-cam/
           if-no-files-found: error
           retention-days: 7
+# Validación visual posterior a la activación de AEMET en Valdemoro.
