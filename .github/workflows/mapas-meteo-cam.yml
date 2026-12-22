@@ -47,5 +47,14 @@ jobs:
             echo "No hay cambios en las previsiones."
           else
             git commit -m "Actualizar previsiones MAPAS METEO CAM"
-            git push
+            for attempt in 1 2 3; do
+            git fetch origin "$GITHUB_REF_NAME"
+            git rebase "origin/$GITHUB_REF_NAME"
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "No se pudo publicar tras tres intentos de sincronización."
+          exit 1
           fi
