@@ -1,13 +1,7 @@
 name: MAPAS METEO CAM · Valdemoro
 
 on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - '.github/workflows/mapas-meteo-cam.yml'
-  schedule:
+  workflow_dispatch:  schedule:
     - cron: "41 */3 * * *"
 permissions:
   contents: write
