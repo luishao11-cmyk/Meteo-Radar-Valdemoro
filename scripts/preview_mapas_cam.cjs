@@ -1,0 +1,130 @@
+const { chromium } = require("playwright");
+const fs = require("node:fs");
+const path = require("node:path");
+
+(async () => {
+  const out = path.join(process.cwd(), "artifacts", "preview-cam");
+  fs.mkdirSync(out, { recursive: true });
+  const browser = await chromium.launch({ headless: true });
+  const errors = [];
+  const failedRequests = [];
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1100 }, deviceScaleFactor: 1 });
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("requestfailed", request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText }));
+
+  try {
+    await page.goto("http://127.0.0.1:8765/mapas-cam.html", { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(10000);
+    await page.waitForSelector("#alerts .alert-card, #alerts .empty", { timeout: 10000 });
+    const desktop = await page.evaluate(() => ({
+      title: document.title,
+      mapStatus: document.querySelector("#mapStatus")?.textContent,
+      markers: document.querySelectorAll(".leaflet-marker-icon").length,
+      rows: document.querySelectorAll("#summaryRows tr").length,
+      boundary: document.querySelectorAll(".leaflet-overlay-pane path").length,
+      updated: document.querySelector("#updated")?.textContent,
+      leafletAvailable: typeof window.L !== "undefined",
+      mapElement: !!document.querySelector("#map"),
+      alertCards: document.querySelectorAll("#alerts .alert-card").length,
+      alertText: document.querySelector("#alerts")?.innerText || ""
+    }));
+
+    // Pruebas de regresión: caducados fuera, próximos diferenciados y errores sin falso "sin avisos".
+    const alertChecks = await page.evaluate(() => {
+      const now = Date.now();
+      const iso = offset => new Date(now + offset).toISOString();
+      renderAlerts({ status: "ok", generated_at: iso(0), alerts: [{
+        headline: "Aviso caducado de prueba", event: "Prueba", area: "Zona de prueba",
+        severity: "Moderate", onset: iso(-7200000), expires: iso(-60000)
+      }] });
+      const expiredHidden = !document.querySelector("#alerts .alert-card") &&
+        document.querySelector("#alerts").innerText.includes("Sin avisos oficiales activos");
+      renderAlerts({ status: "ok", generated_at: iso(0), alerts: [{
+        headline: "Aviso próximo de prueba", event: "Prueba", area: "Zona de prueba",
+        severity: "Moderate", onset: iso(3600000), expires: iso(7200000)
+      }] });
+      const upcomingMarked = document.querySelector("#alerts .alert-state")?.textContent === "PRÓXIMO";
+      renderAlerts({ status: "error", message: "Fallo de prueba" });
+      const errorNotReportedAsClear = document.querySelector("#alerts").innerText.includes("No se ha podido consultar AEMET") &&
+        !document.querySelector("#alerts").innerText.includes("Sin avisos oficiales");
+      return { expiredHidden, upcomingMarked, errorNotReportedAsClear };
+    });
+    // Restaurar los avisos reales antes de capturar la interfaz.
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(10000);
+    await page.waitForSelector("#alerts .alert-card, #alerts .empty", { timeout: 10000 });
+    await page.screenshot({ path: path.join(out, "diagnostico-escritorio.png"), fullPage: true });
+
+    await page.locator('[data-horizon="48"]').click();
+    await page.waitForTimeout(250);
+    const horizon48 = await page.evaluate(() => document.querySelector("#mapStatus")?.textContent);
+    await page.locator('[data-horizon="72"]').click();
+    await page.waitForTimeout(250);
+    const horizon72 = await page.evaluate(() => document.querySelector("#mapStatus")?.textContent);
+
+    let arome = {}, popup = "";
+
+    if (desktop.markers === 9) {
+      await page.locator('[data-model="arome"]').click();
+      await page.waitForTimeout(300);
+      arome = await page.evaluate(() => ({
+        activeModel: document.querySelector("[data-model].active")?.dataset.model,
+        horizon72Disabled: document.querySelector('[data-horizon="72"]')?.disabled,
+        snowNoteVisible: !document.querySelector("#aromeNote")?.hidden,
+        missingDataNoteVisible: !document.querySelector("#aromeDataNote")?.hidden,
+        selectedHorizon: document.querySelector("[data-horizon].active")?.dataset.horizon,
+        mapStatus: document.querySelector("#mapStatus")?.textContent
+      }));
+      await page.locator(".leaflet-marker-icon").first().click({ force: true });
+      await page.waitForSelector("#locationOverlay:not([hidden])");
+      popup = await page.locator("#locationCardContent").innerText();
+      await page.waitForTimeout(3000);
+      var popupPersistent = await page.locator("#locationOverlay:not([hidden])").count() === 1;
+      var popupCentered = await page.evaluate(() => {
+        const mapRect=document.querySelector("#map").getBoundingClientRect();
+        const popupRect=document.querySelector(".location-card")?.getBoundingClientRect();
+        return !!popupRect && Math.abs((popupRect.left+popupRect.width/2)-(mapRect.left+mapRect.width/2))<35 &&
+          popupRect.left>=mapRect.left && popupRect.right<=mapRect.right &&
+          popupRect.top>=mapRect.top && popupRect.bottom<=mapRect.bottom;
+      });
+      await page.locator("#locationCardClose").evaluate(el=>el.click());
+      const beforeDrag = await page.evaluate(() => {
+        map.dragging.enable();
+        const p=map.getCenter();
+        return {lat:p.lat,lng:p.lng};
+      });
+      const mapBox = await page.locator("#map").boundingBox();
+      await page.mouse.move(mapBox.x+mapBox.width/2,mapBox.y+mapBox.height/2);
+      await page.mouse.down();
+      await page.mouse.move(mapBox.x+mapBox.width/2+110,mapBox.y+mapBox.height/2+65,{steps:8});
+      await page.mouse.up();
+      await page.waitForTimeout(300);
+      const dragCheck = await page.evaluate(before => {
+        const after=map.getCenter();
+        return Math.abs(before.lat-after.lat)>0.001 || Math.abs(before.lng-after.lng)>0.001;
+      },beforeDrag);
+      await page.screenshot({ path: path.join(out, "mapas-cam-arome.png"), fullPage: true });
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(10000);
+    await page.screenshot({ path: path.join(out, "mapas-cam-movil.png"), fullPage: true });
+
+    const report = { desktop, alertChecks, horizon48, horizon72, arome, popup, popupPersistent: typeof popupPersistent !== "undefined" ? popupPersistent : null, popupCentered: typeof popupCentered !== "undefined" ? popupCentered : null, dragCheck: typeof dragCheck !== "undefined" ? dragCheck : null, pageErrors: errors, failedRequests };
+    fs.writeFileSync(path.join(out, "resultado-preview.json"), JSON.stringify(report, null, 2));
+    console.log(JSON.stringify(report, null, 2));
+    const alertsHealthy = desktop.alertCards > 0
+      ? desktop.alertText.includes("ACTIVO") && desktop.alertText.includes("AMARILLO")
+      : desktop.alertText.includes("AEMET_API_KEY");
+    if (desktop.markers !== 9 || desktop.rows !== 9 || !horizon48?.includes("48 h") ||
+        !horizon72?.includes("72 h") || arome.activeModel !== "arome" || arome.selectedHorizon !== "48" ||
+        !arome.horizon72Disabled || !arome.snowNoteVisible || !popup.includes("ARPEGE Europe") ||
+        !popup.includes("Temperatura máx.") || (typeof popupPersistent !== "undefined" && !popupPersistent) || (typeof popupCentered !== "undefined" && !popupCentered) || (typeof dragCheck !== "undefined" && !dragCheck) || !alertsHealthy ||
+        !alertChecks.expiredHidden || !alertChecks.upcomingMarked ||
+        !alertChecks.errorNotReportedAsClear || errors.length) process.exitCode = 1;
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exit(1); });
