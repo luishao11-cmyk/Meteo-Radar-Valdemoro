@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "meteo-radar-valdemoro-v2";
+const CACHE_NAME = "meteo-radar-valdemoro-v3";
 
 const APP_SHELL = [
   "./",
@@ -47,7 +47,7 @@ self.addEventListener("activate", event => {
     caches.keys()
       .then(keys => Promise.all(
         keys
-          .filter(key => key.startsWith("meteo-radar-sanse-") && key !== CACHE_NAME)
+          .filter(key => key.startsWith("meteo-radar-valdemoro-") && key !== CACHE_NAME)
           .map(key => caches.delete(key))
       ))
       .then(() => self.clients.claim())
