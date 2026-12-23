@@ -42,3 +42,4 @@ jobs:
           Path("/tmp/radar-inline.js").write_text("\n".join(x for x in blocks if x.strip()), encoding="utf-8")
           PY
           node --check /tmp/radar-inline.js
+          node --check service-worker.js
