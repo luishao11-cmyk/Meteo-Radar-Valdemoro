@@ -294,6 +294,13 @@ def generate_radar_data() -> dict:
         previous_hourly = previous.get("hourly")
         previous_daily = previous.get("daily")
 
+        # Un fallo temporal puede obligar a reutilizar el JSON anterior.
+        # También saneamos esa copia ECMWF antes de volver a publicarla.
+        if name == "ecmwf" and isinstance(previous_hourly, dict) and isinstance(previous_daily, dict):
+            normalize_ecmwf_precipitation(
+                previous_hourly, previous_daily, MODELS["ecmwf"]
+            )
+
         if (
             previous.get("status") in ("ok", "stale")
             and isinstance(previous_hourly, dict)
