@@ -742,12 +742,33 @@ function renderAccumulationCharts(data, now) {
       });
       container.innerHTML=cards.join('');
     }
+    // Defensa adicional en la capa de presentación: evita que un JSON antiguo
+    // o una copia local con ECMWF negativo llegue a gráficos o acumulados.
+    function normalizeECMWFPrecipitation(data) {
+      const model = data?.models?.ecmwf;
+      if (!model) return data;
+      const normalize = (section, fields) => {
+        if (!section || typeof section !== "object") return;
+        for (const field of fields) {
+          if (!Array.isArray(section[field])) continue;
+          section[field] = section[field].map(value => {
+            if (value === null || value === undefined || typeof value === "boolean") return value;
+            const numeric = Number(value);
+            return Number.isFinite(numeric) && numeric < 0 ? 0 : value;
+          });
+        }
+      };
+      normalize(model.hourly, ["precipitation", "rain"]);
+      normalize(model.daily, ["precipitation_sum"]);
+      return data;
+    }
+
     async function loadData() {
       setStatus("Cargando datos…");
       try {
         const response=await fetch(DATA_URL,{cache:"no-store"});
         if(!response.ok) throw new Error(`No se pudo leer ${DATA_URL} (HTTP ${response.status}).`);
-        const data=await response.json();
+        const data=normalizeECMWFPrecipitation(await response.json());
         if(!data || !data.models) throw new Error("El archivo JSON no tiene la estructura esperada.");
         if(!firstModelWithData(data,"hourly")) throw new Error("El JSON no contiene datos horarios utilizables en ningún modelo.");
         const loc=data.location||{};
