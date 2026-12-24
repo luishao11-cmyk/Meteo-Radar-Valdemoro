@@ -5,9 +5,9 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 
 const html = fs.readFileSync("mapas-cam.html", "utf8");
-const start = html.indexOf("    function hourlyWindow(");
+const start = html.indexOf("    function weatherRank(");
 const end = html.indexOf("    function forecastStartIndex(", start);
-assert.notEqual(start, -1, "No se encuentra hourlyWindow");
+assert.notEqual(start, -1, "No se encuentra weatherRank");
 assert.notEqual(end, -1, "No se encuentra el final de weatherFor");
 
 const WEATHER = {
