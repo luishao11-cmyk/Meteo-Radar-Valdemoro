@@ -8,6 +8,7 @@ la nieve de AROME*.
 """
 from __future__ import annotations
 
+import copy
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -82,6 +83,31 @@ def fetch_json(url: str, params: dict[str, Any]) -> dict[str, Any]:
     raise RuntimeError(last_error or "Error desconocido")
 
 
+def normalize_ecmwf_precipitation(hourly: dict, daily: dict, model_key: str) -> None:
+    """Normaliza precipitación ECMWF negativa antes de publicar MAPAS METEO CAM."""
+    if model_key != "ecmwf":
+        return
+
+    def normalize(section: dict, fields: tuple[str, ...]) -> None:
+        for field in fields:
+            values = section.get(field)
+            if not isinstance(values, list):
+                continue
+            cleaned = []
+            for value in values:
+                if value is None or isinstance(value, bool):
+                    cleaned.append(value)
+                    continue
+                try:
+                    cleaned.append(0.0 if float(value) < 0 else value)
+                except (TypeError, ValueError):
+                    cleaned.append(value)
+            section[field] = cleaned
+
+    normalize(hourly, ("precipitation", "rain"))
+    normalize(daily, ("precipitation_sum",))
+
+
 def request_model(location: dict, model_key: str) -> dict:
     meta = MODELS[model_key]
     common = {
@@ -101,6 +127,9 @@ def request_model(location: dict, model_key: str) -> dict:
     else:
         common["forecast_days"] = meta["days"]
     payload = fetch_json(meta["api"], common)
+    hourly = payload.get("hourly") or {}
+    daily = payload.get("daily") or {}
+    normalize_ecmwf_precipitation(hourly, daily, model_key)
     return {
         "status": "ok",
         "model": meta["id"],
@@ -110,9 +139,9 @@ def request_model(location: dict, model_key: str) -> dict:
             "longitude": payload.get("longitude"),
             "elevation": payload.get("elevation"),
         },
-        "hourly": payload.get("hourly") or {},
+        "hourly": hourly,
         "hourly_units": payload.get("hourly_units") or {},
-        "daily": payload.get("daily") or {},
+        "daily": daily,
         "daily_units": payload.get("daily_units") or {},
     }
 
@@ -149,13 +178,17 @@ def request_arpege_snow(location: dict) -> dict:
 
 
 def keep_previous(previous: dict, key: str, error: str) -> dict:
-    previous_hourly = previous.get("hourly") or {}
-    if previous.get("status") in ("ok", "stale") and previous_hourly.get("time"):
+    previous_copy = copy.deepcopy(previous)
+    previous_hourly = previous_copy.get("hourly") or {}
+    if previous_copy.get("status") in ("ok", "stale") and previous_hourly.get("time"):
+        normalize_ecmwf_precipitation(
+            previous_hourly, previous_copy.get("daily") or {}, key
+        )
         return {
-            **previous,
+            **previous_copy,
             "status": "stale",
             "error": error,
-            "last_successful_at": previous.get("retrieved_at") or previous.get("last_successful_at"),
+            "last_successful_at": previous_copy.get("retrieved_at") or previous_copy.get("last_successful_at"),
         }
     return {"status": "error", "error": error}
 
