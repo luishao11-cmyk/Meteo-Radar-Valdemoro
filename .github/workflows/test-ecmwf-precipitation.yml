@@ -7,6 +7,9 @@ on:
     paths:
       - "meteo_radar.py"
       - "tests/test_ecmwf_precipitation.py"
+      - "tests/test_ecmwf_precipitation_ui.js"
+      - "index.html"
+      - "service-worker.js"
       - ".github/workflows/test-ecmwf-precipitation.yml"
   pull_request:
     branches:
@@ -32,6 +35,8 @@ jobs:
         run: python -m py_compile meteo_radar.py
       - name: Probar corrección ECMWF
         run: python -m unittest discover -s tests -p "test_ecmwf_precipitation.py" -v
+      - name: Probar normalización ECMWF en la interfaz
+        run: node tests/test_ecmwf_precipitation_ui.js
       - name: Comprobar JavaScript de la página
         run: |
           python - <<'PY'
