@@ -164,7 +164,7 @@
         <span><i style="background:#a78bfa"></i>AROME HD</span>
         <span>Los puntos muestran datos de cada localidad; no se interpola entre ellos.</span>
       </div>
-      <div class="map-note" id="horizonNote">24 horas desde la primera hora de previsión disponible.</div>
+      <div class="map-note" id="horizonNote">El símbolo resume el fenómeno más relevante del periodo seleccionado (o la nubosidad media si no hay precipitación); las cifras resumen ese mismo intervalo.</div>
       <div class="arome-note" id="aromeNote" hidden>* El dato marcado corresponde únicamente a nieve: se utiliza ARPEGE Europe (Météo-France, resolución aproximada 11 km) porque AROME HD no proporciona ese dato. El resto de datos de AROME sigue siendo AROME HD.</div>
     </section>
 
@@ -232,20 +232,77 @@
       if(n===2)return 1;
       return 0;
     }
-    function weatherFor(block,snow,hours){
-      const h=block?.hourly||{};
-      const codes=(h.weather_code||[]).slice(0,hours).filter(valid).map(Number);
-      if(codes.length){
-        const code=codes.sort((a,b)=>weatherRank(b)-weatherRank(a))[0];
-        return WEATHER[code]||["🌡️","Sin descripción"];
+    function hourlyWindow(hourly,key,referenceTimes,startIndex,hours){
+      const values=Array.isArray(hourly?.[key])?hourly[key]:[];
+      let sourceStart=startIndex;
+      const targetTime=referenceTimes?.[startIndex];
+      // ARPEGE puede devolver una serie con un inicio distinto al de AROME HD.
+      // Alinear por fecha/hora evita desplazar la nieve respecto al resto de variables.
+      if(targetTime&&Array.isArray(hourly?.time)&&hourly.time.length){
+        const alignedIndex=hourly.time.findIndex(value=>value>=targetTime);
+        if(alignedIndex>=0)sourceStart=alignedIndex;
       }
-      const snowTotal=total((snow?.hourly?.snowfall||[]).slice(0,hours));
-      const precip=total((h.precipitation||[]).slice(0,hours));
-      const temp=average((h.temperature_2m||[]).slice(0,hours));
-      if(valid(snowTotal)&&snowTotal>0.05)return ["❄️","Nieve prevista (ARPEGE*)"];
-      if(valid(precip)&&precip>0.1)return ["🌧️","Precipitación prevista"];
-      if(valid(temp)&&temp<=0)return ["🥶","Temperatura bajo cero"];
-      return ["🌡️","Sin código meteorológico disponible"];
+      return values.slice(sourceStart,sourceStart+hours);
+    }
+    function weatherCodeAtHorizonEnd(values,startIndex,hours){
+      const endIndex=Math.min(startIndex+hours,values.length)-1;
+      if(endIndex<startIndex||!valid(values[endIndex]))return null;
+      return Number(values[endIndex]);
+    }
+    function weatherFor(block,snow,startIndex,hours){
+      const h=block?.hourly||{};
+      const endExclusive=Math.min(startIndex+hours,(h.time||[]).length);
+      if(endExclusive<=startIndex)return ["🌡️","Temperatura disponible; estado del cielo no informado",null];
+
+      // El icono resume TODA la ventana seleccionada, no la última hora.
+      // Primero se prioriza el fenómeno meteorológico más relevante (nieve,
+      // tormenta, precipitación o niebla); si no aparece, se usa la nubosidad
+      // media del periodo. Así el marcador no queda soleado solo porque la
+      // última hora del horizonte sea despejada.
+      const codes=(Array.isArray(h.weather_code)?h.weather_code:[])
+        .slice(startIndex,endExclusive).filter(valid).map(Number);
+      const snowValues=hourlyWindow(snow?.hourly,"snowfall",h.time,startIndex,hours);
+      const rainValues=hourlyWindow(h,"rain",h.time,startIndex,hours);
+      const precipValues=hourlyWindow(h,"precipitation",h.time,startIndex,hours);
+      const snowTotal=total(snowValues);
+      const snowCodes=codes.filter(code=>[71,73,75,77,85,86].includes(code));
+      if((valid(snowTotal)&&snowTotal>0.05)||snowCodes.length){
+        const code=snowCodes.sort((a,b)=>weatherRank(b)-weatherRank(a))[0]??71;
+        return [WEATHER[code]?.[0]||"🌨️",
+          "Nieve prevista durante el periodo",
+          code];
+      }
+
+      const significantCodes=codes.filter(code=>weatherRank(code)>=3);
+      if(significantCodes.length){
+        const counts=new Map();
+        for(const code of significantCodes)counts.set(code,(counts.get(code)||0)+1);
+        const code=[...counts.keys()].sort((a,b)=>
+          weatherRank(b)-weatherRank(a)||(counts.get(b)-counts.get(a)))[0];
+        return [...(WEATHER[code]||["🌡️","Fenómeno no reconocido"]),code];
+      }
+
+      const rainTotal=total(rainValues),precipTotal=total(precipValues);
+      if((valid(rainTotal)&&rainTotal>0.1)||(valid(precipTotal)&&precipTotal>0.1)){
+        return ["🌧️","Precipitación prevista durante el periodo",61];
+      }
+
+      const cloudValues=hourlyWindow(h,"cloud_cover",h.time,startIndex,hours);
+      const cloud=average(cloudValues);
+      if(valid(cloud)){
+        const derived=cloud>=85?3:cloud>=55?2:cloud>=20?1:0;
+        return [...WEATHER[derived],derived];
+      }
+
+      // Respaldo si el proveedor no entrega nubosidad: estimación a partir
+      // de la media de los códigos WMO de cielo (0 despejado ... 3 cubierto).
+      const skyCodes=codes.filter(code=>code>=0&&code<=3);
+      if(skyCodes.length){
+        const mean=average(skyCodes);
+        const derived=mean>=2.5?3:mean>=1.5?2:mean>=0.5?1:0;
+        return [...WEATHER[derived],derived];
+      }
+      return ["🌡️","Temperatura disponible; estado del cielo no informado",null];
     }
     function forecastStartIndex(times){
       const localNow=new Intl.DateTimeFormat("sv-SE",{
@@ -273,7 +330,7 @@
       const precip=total(slice("precipitation"));
       const snow=total(snowValues);
       const codes=slice("weather_code");
-      const condition=weatherFor(block,snowBlock,hours);
+      const condition=weatherFor(block,snowBlock,startIndex,hours);
       return {
         location,model,hours,status:block.status,
         firstTime:h.time[startIndex]||null,lastTime:h.time[Math.min(endIndex,h.time.length)-1]||null,
@@ -285,7 +342,7 @@
         direction:valid(direction[peakIndex])?Number(direction[peakIndex]):null,
         humidity:average(slice("relative_humidity_2m")),
         cloud:average(slice("cloud_cover")),
-        weatherCode:codes.find(valid)??null,
+        weatherCode:condition[2],
         icon:condition[0],condition:condition[1],
         dataHours:Math.min(hours,h.time.length-startIndex)
       };
